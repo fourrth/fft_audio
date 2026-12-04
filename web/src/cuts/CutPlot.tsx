@@ -134,12 +134,35 @@ interface RegionDrag {
   startClientY: number;
 }
 
+interface CutReadout {
+  /** Pointer position in CSS pixels inside the plot container. */
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  /** Data coordinates under the pointer. */
+  x: number;
+  y: number;
+}
+
 function niceTick(value: number): string {
   const abs = Math.abs(value);
   if (abs >= 1000) return value.toFixed(0);
   if (abs >= 100) return value.toFixed(0);
   if (abs >= 10) return value.toFixed(1);
   return value.toFixed(2);
+}
+
+/** Read-out precision: one more digit than the axis ticks. */
+function readoutValue(value: number): string {
+  if (!Number.isFinite(value)) {
+    return "—";
+  }
+  const abs = Math.abs(value);
+  if (abs >= 1000) return value.toFixed(0);
+  if (abs >= 100) return value.toFixed(1);
+  if (abs >= 10) return value.toFixed(2);
+  return value.toFixed(3);
 }
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -261,6 +284,7 @@ export function CutPlot({
   );
   const [viewport, setViewport] = useState<PlotViewport | null>(null);
   const [region, setRegion] = useState<RegionSelection | null>(null);
+  const [readout, setReadout] = useState<CutReadout | null>(null);
   const regionDrag = useRef<RegionDrag | null>(null);
 
   const visible = series.filter((s) => !s.hidden && s.points.length > 0);
@@ -341,6 +365,39 @@ export function CutPlot({
     const x = Math.min(Math.max(point.x, MARGIN.left), MARGIN.left + plotW);
     const y = Math.min(Math.max(point.y, MARGIN.top), MARGIN.top + plotH);
     return { x, y };
+  };
+
+  /** Follow the pointer inside the axes with the same read-out as the Spectrogram. */
+  const moveReadout = (event: React.PointerEvent<SVGSVGElement>) => {
+    const svg = svgRef.current;
+    if (!svg) {
+      return;
+    }
+    const rect = svg.getBoundingClientRect();
+    const point = viewBoxPoint(
+      rect,
+      { width: viewW, height: viewH },
+      event.clientX,
+      event.clientY,
+    );
+    if (
+      !point ||
+      point.x < MARGIN.left ||
+      point.x > MARGIN.left + plotW ||
+      point.y < MARGIN.top ||
+      point.y > MARGIN.top + plotH
+    ) {
+      setReadout(null);
+      return;
+    }
+    setReadout({
+      left: event.clientX - rect.left,
+      top: event.clientY - rect.top,
+      width: rect.width,
+      height: rect.height,
+      x: ix(point.x),
+      y: iy(point.y),
+    });
   };
 
   const beginRegion = (event: React.PointerEvent<SVGRectElement>) => {
@@ -657,9 +714,16 @@ export function CutPlot({
           }
           resetView();
         }}
-        onPointerMove={moveRegion}
+        onPointerMove={(event) => {
+          moveRegion(event);
+          moveReadout(event);
+        }}
+        onPointerLeave={() => setReadout(null)}
         onPointerUp={finishRegion}
-        onPointerCancel={cancelRegion}
+        onPointerCancel={() => {
+          cancelRegion();
+          setReadout(null);
+        }}
         onClick={() => {
           onSelect(null);
         }}
@@ -853,6 +917,42 @@ export function CutPlot({
         ) : null}
 
       </svg>
+
+      {readout ? (
+        <>
+          <span
+            className="cut-crosshair cut-crosshair-x"
+            style={{ top: readout.top }}
+          />
+          <span
+            className="cut-crosshair cut-crosshair-y"
+            style={{ left: readout.left }}
+          />
+          <div
+            className="cut-readout"
+            data-testid="cut-readout"
+            style={{
+              left: Math.min(
+                Math.max(readout.left + 12, 8),
+                Math.max(8, readout.width - 170),
+              ),
+              top: Math.min(
+                Math.max(readout.top + 12, 8),
+                Math.max(8, readout.height - 64),
+              ),
+            }}
+          >
+            <span className="cut-readout-row">
+              <span>{axisLabel}</span>
+              <span>{readoutValue(readout.x)}</span>
+            </span>
+            <span className="cut-readout-row">
+              <span>{yLabel}</span>
+              <span>{readoutValue(readout.y)}</span>
+            </span>
+          </div>
+        </>
+      ) : null}
 
       <div className="cut-plot-actions">
         {viewport ? (

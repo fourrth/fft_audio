@@ -10,6 +10,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 fn main() {
+    embed_windows_test_manifest();
+
     let manifest_dir = PathBuf::from(
         std::env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR is always set by Cargo"),
     );
@@ -70,6 +72,17 @@ fn main() {
 
     fs::write(out_dir.join("embedded_examples.rs"), generated)
         .expect("could not write the generated examples module");
+}
+
+/// The adapter links the Tauri GUI stack, whose Windows dependencies import
+/// comctl32 v6 entry points. The product binary gets the matching manifest from
+/// `tauri-build`; the lib's `#[test]` harness does not, so embed one for it.
+fn embed_windows_test_manifest() {
+    println!("cargo:rerun-if-changed=windows-tests.rc");
+    println!("cargo:rerun-if-changed=windows-tests.manifest");
+    embed_resource::compile_for_everything("windows-tests.rc", embed_resource::NONE)
+        .manifest_required()
+        .expect("could not embed the Windows test manifest");
 }
 
 fn collect_python_examples(root: &Path, dir: &Path, out: &mut Vec<PathBuf>) {

@@ -496,6 +496,7 @@ fn setup_error(message: impl Into<String>) -> Box<dyn std::error::Error> {
 #[cfg(any(feature = "tauri", feature = "tauri_python"))]
 pub fn run_gui(config: CliConfig) -> Result<(), CliError> {
     use fft_tauri_adapter::{DisplayHostOps, TauriAdapter, TauriOptions};
+    use tauri::webview::{PermissionKind, PermissionResponse};
     use tauri::Manager as _;
 
     #[cfg(feature = "tauri_python")]
@@ -505,6 +506,13 @@ pub fn run_gui(config: CliConfig) -> Result<(), CliError> {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_opener::init())
+        // The Recorder needs microphone access in the desktop WebView. Tauri
+        // maps this handler to WebKitGTK on Linux, WKWebView on macOS and
+        // WebView2 on Windows; other permissions keep their platform default.
+        .on_permission_request(|_, kind| match kind {
+            PermissionKind::Microphone => PermissionResponse::Allow,
+            _ => PermissionResponse::Default,
+        })
         .setup(move |app| {
             let config_dir = if config.config_dir_explicit {
                 config.config_dir.clone()
@@ -569,19 +577,16 @@ pub fn run_gui(config: CliConfig) -> Result<(), CliError> {
     Ok(())
 }
 
-/// Enable microphone capture in the Linux WebView.
+/// Enable media capture in the Linux WebView.
 ///
-/// WebKitGTK disables media streams and denies `getUserMedia` requests unless
-/// the webview enables them and a permission handler allows the audio device.
-/// Without this the Recorder gets `NotAllowedError` without any prompt.
+/// WebKitGTK disables media streams by default, so `navigator.mediaDevices`
+/// stays unavailable even though the cross-platform permission handler grants
+/// microphone requests. The actual permission is handled by
+/// `on_permission_request`; this only turns the media backend on.
 #[cfg(all(target_os = "linux", any(feature = "tauri", feature = "tauri_python")))]
 fn enable_linux_microphone(app: &tauri::AppHandle) {
     use tauri::Manager as _;
-    use webkit2gtk::glib::object::Cast as _;
-    use webkit2gtk::{
-        PermissionRequestExt, SettingsExt, UserMediaPermissionRequest,
-        UserMediaPermissionRequestExt, WebViewExt,
-    };
+    use webkit2gtk::{SettingsExt, WebViewExt};
 
     let Some(window) = app.get_webview_window("main") else {
         return;
@@ -591,18 +596,8 @@ fn enable_linux_microphone(app: &tauri::AppHandle) {
         if let Some(settings) = webview.settings() {
             settings.set_enable_media_stream(true);
         }
-        let _ = webview.connect_permission_request(|_, request| {
-            let Some(media) = request.downcast_ref::<UserMediaPermissionRequest>() else {
-                return false;
-            };
-            if media.is_for_audio_device() && !media.is_for_video_device() {
-                media.allow();
-                return true;
-            }
-            false
-        });
     }) {
-        eprintln!("could not configure the desktop microphone: {error}");
+        eprintln!("could not enable the desktop microphone: {error}");
     }
 }
 

@@ -1,14 +1,12 @@
 # fft_audio
 
-Spectrograms, order cuts, and line cuts for **audio files and data tables**.
+Spectrograms, order cuts, line cuts, generic table plots, and microphone recordings for **audio files and data
+tables**.
 
 `fft_audio` ships one product binary, `fft_desktop`, with two frontends built from the same React/TypeScript UI:
 
-* a **Tauri 2 desktop app**;
-* a **headless WebUI** served by the built-in HTTP adapter, loopback by default.
-
-The Rust side is UI-agnostic: DSP, decoding, tables, cuts, sessions, and themes live in the core crates, while the
-desktop and headless adapters only translate transport to the shared app model.
+* a **Tauri 2 desktop app**
+* a **headless WebUI** served by the built-in HTTP adapter
 
 Whether using it in the desktop gui, driving it in headless with direct support for python scripting (more language support to come!), the headless WebUI, or the static wasm build for full operation on the your local browser (currently no scripting support when used in the browser): it supports various audio codecs and containers, along with support for `csv`,`parquet`, `arrow` and many more formats.
 
@@ -21,7 +19,10 @@ Whether using it in the desktop gui, driving it in headless with direct support 
 
 * Rust/Cargo 1.100+
 * Node.js 26+ and npm
-* Tauri 2 Linux packages: `webkit2gtk-4.1`, `gtk+-3.0`, `librsvg-2.0`, and `pkg-config`
+* Tauri 2 Linux: `webkit2gtk-4.1`, `gtk+-3.0`, `librsvg-2.0`, and `pkg-config`
+* Tauri 2 Windows: the WebView2 runtime (included in Windows 10/11) and a Windows Rust toolchain (MSVC recommended;
+  the GNU/MinGW toolchain also builds this tree)
+* Tauri 2 macOS: Xcode command-line tools
 * For the default desktop build: Python 3.10+, NumPy, and Python development headers
 
 Install frontend dependencies and build the UI once:
@@ -47,6 +48,10 @@ GUI without scripting:
 ```sh
 cargo run -p fft_desktop --no-default-features --features tauri
 ```
+
+On Windows, build with a Windows Rust toolchain (MSVC recommended; the GNU toolchain also works). The desktop
+resource icon is `crates/fft_desktop/icons/icon.ico`; the GUI uses the HTTPS Tauri custom protocol on Windows so the
+WebView is a secure context for microphone recording.
 
 `--headless` suppresses the GUI. With no other CLI action it starts no listener and exits successfully:
 
@@ -75,9 +80,7 @@ application server or upload endpoint:
 
 ```sh
 ./build-web-static.sh
-# then serve web/dist/, python for example:
-python -m http.server 8031 --directory web/dist/
-
+# then serve web/dist/
 ```
 
 This optional build requires the `wasm32-unknown-unknown` target and the `wasm-bindgen` CLI. Settings, session, and
@@ -118,12 +121,14 @@ symlinks and does not require `--config-dir`.
 New tabs start as a **Launcher**. It opens root displays:
 
 * **Spectrogram** — analyze and display an audio file or data table.
+* **Recorder** — record the microphone, then open the take in a Spectrogram.
 * **Scripting** — desktop builds with `tauri_python`; opens the editor-first Python workspace.
 
-Order Cuts and Line Cuts are children of a Spectrogram, not Launcher tiles. Create them from the **Cuts** menu or
-the plot context menu. The **+** action on any tab group always opens a new Launcher tab to the right of the active
-tab. Recent files and a file-drop overlay are available where the platform supports them. Use **Browse…** or the
-browser upload picker in the headless WebUI.
+Order Cuts and Line Cuts are children of a Spectrogram, not Launcher tiles. Generic **Plots** are not Launcher tiles
+either: open a CSV or other table with **File → New Plot…** (shared x axis) or **File → New Plot (x/y pairs)…**.
+Create cut children from the **Cuts** menu or the plot context menu. The **+** action on any tab group always opens a
+new Launcher tab to the right of the active tab. Recent files and a file-drop overlay are available where the platform
+supports them. Use **Browse…** or the browser upload picker in the headless WebUI.
 
 ### Spectrogram
 
@@ -145,10 +150,32 @@ Both are child displays of a Spectrogram and recompute when a new analysis finis
   rotated lines and drag endpoints on the cut plot or parent overlay.
 
 Both have top-right **Grid lines**, **Export image**, **Export CSV**, and **Toggle inspector** actions, share a
-right-click plot menu, and support a color legend, curve selection, deletion, editing, and stale badges.
+right-click plot menu, and support a color legend, curve selection, deletion, editing, and stale badges. Hovering over
+a cut plot shows the same kind of crosshair read-out as the Spectrogram: the cursor's x-axis value and dB level.
 
 Each child opens its own Inspector for display-specific tracking, width, snap, and grid settings. The Spectrogram
 Inspector retains the full Input/Analysis/Smoothing/Display/Advanced cards.
+
+### Recorder
+
+The **Recorder** Launcher tile requests the microphone and shows the take clock and active input label. **Stop
+recording** saves the take and replaces the Recorder tab with a Spectrogram of it. Audio is captured as PCM through Web
+Audio and stored as a lossless 16-bit mono WAV, so the analysed spectrum is the unmodified input. Microphone
+processing (echo cancellation, noise suppression, auto gain) is disabled.
+
+Desktop recordings are written to `<config>/recordings/`; the headless WebUI uploads them for server-side analysis; the
+static browser build keeps them in its in-memory worker store. No audio leaves the local backend. In the desktop app,
+the WebView grants microphone permission after the Start click; Windows must also allow microphone access for desktop
+apps in **Settings → Privacy & security → Microphone**. In a browser, `getUserMedia` requires a secure context, so the
+headless WebUI must be opened through `127.0.0.1` rather than a plain-HTTP LAN address.
+
+### Plots
+
+**File → New Plot…** opens a CSV or other readable table with a shared x axis: the first column is x and every
+remaining numeric column is one line. **File → New Plot (x/y pairs)…** reads `x1,y1,x2,y2,...` columns, one line per
+pair. Plots reuse the cut-plot interactions: legend toggles, region zoom, double-click reset, axis clipping, a hover
+read-out, and PNG export. The header **Shared x / x/y pairs** control reinterprets the same file without reopening it.
+Plots need a readable file path, so they are not offered in the static browser build.
 
 ### Inspector and Settings
 
@@ -236,6 +263,10 @@ Example scripts live in [`examples/`](examples/). The typed Python stub is
 
 ## Troubleshooting
 
+* **Windows microphone unavailable** — the desktop app grants the WebView microphone permission after Start, but
+  Windows must also allow microphone access for desktop apps in **Settings → Privacy & security → Microphone**.
+  Browsers require a secure context for `getUserMedia`; open the headless WebUI through `127.0.0.1`, not a plain-HTTP
+  LAN address.
 * **Wayland crash (`Error 71 ... Wayland display`)** — the Linux binary sets
   `__NV_DISABLE_EXPLICIT_SYNC=1` when unset. Force X11 for a stubborn NVIDIA/Wayland setup with
   `FFT_AUDIO_FORCE_X11=1 cargo run -p fft_desktop`.

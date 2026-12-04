@@ -217,6 +217,26 @@ describe("CutPlot region zoom", () => {
     expect(screen.queryByRole("button", { name: "Reset cut view" })).toBeNull();
   });
 
+  it("shows a hover readout with the pointer's axis values", () => {
+    const { svg } = renderPlot();
+
+    pointer(svg, "pointermove", 175, 207.5);
+    const readout = screen.getByTestId("cut-readout");
+    expect(readout.textContent).toContain("Time (s)");
+    expect(readout.textContent).toContain("0.397");
+    expect(readout.textContent).toContain("dB");
+    expect(readout.textContent).toContain("-32.32");
+
+    // Margins are outside the axes: no read-out there.
+    pointer(svg, "pointermove", 105, 155);
+    expect(screen.queryByTestId("cut-readout")).toBeNull();
+
+    pointer(svg, "pointermove", 175, 207.5);
+    expect(screen.getByTestId("cut-readout")).toBeTruthy();
+    fireEvent.pointerLeave(svg);
+    expect(screen.queryByTestId("cut-readout")).toBeNull();
+  });
+
   it("fills the panel and clips curves to the plot area", () => {
     vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(1200);
     vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(500);

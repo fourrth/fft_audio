@@ -108,6 +108,54 @@
   font-size: 11px;
 }
 
+.cut-crosshair {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--text-primary) 70%, transparent);
+}
+
+.cut-crosshair-x {
+  left: 0;
+  right: 0;
+  height: 1px;
+}
+
+.cut-crosshair-y {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
+
+.cut-readout {
+  position: absolute;
+  z-index: 5;
+  min-width: 150px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--bg-card) 92%, transparent);
+  box-shadow: var(--shadow-pop);
+  pointer-events: none;
+}
+
+.cut-readout-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cut-readout-row > span:first-child {
+  color: var(--text-muted);
+}
+
 .cut-plot-actions {
   position: absolute;
   left: 6px;

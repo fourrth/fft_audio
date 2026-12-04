@@ -36,7 +36,18 @@ fn main() {
 
 #[cfg(any(feature = "tauri", feature = "tauri_python"))]
 fn build_tauri_resources() {
-    tauri_build::build();
+    // The GUI stack imports comctl32 v6 entry points. Link the manifest into
+    // every artifact, including the library's unit-test harness; tauri-build's
+    // resource only reaches binaries, so it must not add a second manifest.
+    println!("cargo:rerun-if-changed=windows-manifest.rc");
+    println!("cargo:rerun-if-changed=windows-app.manifest");
+    embed_resource::compile_for_everything("windows-manifest.rc", embed_resource::NONE)
+        .manifest_required()
+        .expect("could not embed the Windows application manifest");
+
+    let attributes = tauri_build::Attributes::new()
+        .windows_attributes(tauri_build::WindowsAttributes::new_without_app_manifest());
+    tauri_build::try_build(attributes).expect("failed to run tauri-build");
 }
 
 #[cfg(not(any(feature = "tauri", feature = "tauri_python")))]

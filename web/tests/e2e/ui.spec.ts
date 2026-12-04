@@ -1031,6 +1031,13 @@ test("line cuts region drag zooms and resets", async ({ page }) => {
       })
       .toBeLessThan(1e-6);
 
+  // Hovering the plot shows the pointer's axis values like the Spectrogram.
+  await page.mouse.move(start.x, start.y);
+  const readout = page.getByTestId("cut-readout");
+  await expect(readout).toBeVisible();
+  await expect(readout).toContainText("Time (s)");
+  await expect(readout).toContainText("dB");
+
   await dragCutRegion();
   const zoomed = await cutBounds(page);
   expect(zoomed.xMax - zoomed.xMin).toBeLessThan(

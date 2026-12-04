@@ -57,7 +57,11 @@ There are no host filesystem paths or upload requests.
 - Supported input:
   - audio formats decoded by `symphonia` and `symphonia-opus` (WAV, FLAC, MP3, Ogg/Vorbis, AAC, ALAC, Opus, ...),
   - text tables: CSV/TSV/JSON/NDJSON (the lean build disables Parquet and Arrow).
-- Exports (spectrogram PNG and cut CSV) are browser downloads.
+- Exports (spectrogram PNG, cut/plot PNG, and cut CSV) are browser downloads.
+- The **Recorder** tile works when the page is served from a secure context
+  (`localhost` or HTTPS). Takes are stored in the worker's in-memory file store
+  and open as ephemeral Spectrograms; they disappear on reload.
+- Generic **Plots** are not offered because they need a readable host file path.
 - Scripting is intentionally absent. `capabilities.scripting` is `null`, so the
   Scripting tile and script commands are unavailable.
 - File-backed analyses are ephemeral: layout/settings persist, but after a page

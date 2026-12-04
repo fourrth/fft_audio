@@ -5,6 +5,8 @@
 * Rust/Cargo 1.100+
 * Node.js 26+ / npm
 * Tauri 2 Linux: `webkit2gtk-4.1`, `gtk+-3.0`, `librsvg-2.0`, `pkg-config`
+* Tauri 2 Windows: Microsoft C++ Build Tools (MSVC) and the WebView2 runtime (included in Windows 10/11)
+* Tauri 2 macOS: Xcode command-line tools
 * Python 3.10+, NumPy, and Python development headers for `tauri_python`/`python` builds
 
 ## Frontend
@@ -49,6 +51,33 @@ cargo run -p fft_desktop --no-default-features --features http,python -- \
 
 `--bind` defaults to `127.0.0.1:8765` and accepts any local IP or `IP:PORT`, including `0.0.0.0`. The WebUI has no
 authentication, so non-loopback binds are appropriate only on trusted networks.
+
+### Windows
+
+Use a Windows Rust toolchain (the MSVC toolchain is the usual Tauri choice). The GNU toolchain also builds this
+tree: the MinGW linker prints `corrupt .drectve` warnings while linking build-script DLLs, but the GUI builds and
+runs. The default `tauri_python` build also needs a Python 3.10+ installation with NumPy and development headers; use
+`--no-default-features --features tauri` when you only need the GUI.
+
+`crates/fft_desktop/icons/icon.ico` is the Windows executable resource. The GUI window uses the HTTPS custom protocol
+on Windows so the WebView is a secure context, and microphone permissions go through Tauri's cross-platform
+permission handler. Windows can still block microphone access at the OS level; allow the app under
+**Settings → Privacy & security → Microphone**.
+
+Build and test from PowerShell or `cmd`:
+
+```bat
+npm --prefix web install
+cargo build -p fft_desktop --no-default-features --features tauri
+cargo test -p fft_core
+cargo test -p fft_tauri_adapter
+python scripts/dev.py frontend
+```
+
+The end-to-end Playwright suite runs against the HTTP build and works on Windows once the Playwright browser is
+installed (`npx playwright install chromium`). Both GUI test harnesses (`fft_tauri_adapter` and `fft_desktop`) embed the
+Common Controls v6 manifest, so `cargo test` starts on Windows; `fft_desktop` embeds the manifest for every artifact and
+leaves the icon/version resources to `tauri-build`.
 
 ## CLI flags
 

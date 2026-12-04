@@ -19,6 +19,7 @@ afterEach(() => {
     configurable: true,
     value: undefined,
   });
+  delete (window as { isSecureContext?: boolean }).isSecureContext;
 });
 
 const DISPLAY: ShellDisplay = {
@@ -205,6 +206,28 @@ describe("RecorderPanel", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Start recording" }));
-    await screen.findByText(/not supported in this build/);
+    await screen.findByText(/does not support microphone recording/);
+  });
+
+  it("explains that microphone capture needs a secure context", async () => {
+    Object.defineProperty(window, "isSecureContext", {
+      configurable: true,
+      value: false,
+    });
+    const getUserMedia = vi.fn();
+    stubMicrophone(getUserMedia);
+    vi.stubGlobal("AudioContext", FakeAudioContext);
+
+    render(
+      <RecorderPanel
+        display={DISPLAY}
+        transport={new MockTransport({})}
+        onRecorded={() => {}}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Start recording" }));
+    await screen.findByText(/needs a secure context/);
+    expect(getUserMedia).not.toHaveBeenCalled();
   });
 });

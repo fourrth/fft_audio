@@ -74,6 +74,7 @@ Analysis jobs show frames done / total and ETA, and can be cancelled.
   action placement. Right-click the plot for **Reset view**, **Export image**, and **Add order cut**.
 * A floating legend lists cuts with theme `plot_palette` colors; click a row to show/hide.
 * Click a curve to select it; actions are **Delete**, **Flip** (disabled for orders), and **Edit numbers…**.
+* Hover the curve area for a crosshair read-out of the x-axis value and dB, like the Spectrogram.
 * The plot fills its child window and clips curves to the axes. Left-drag the curve area to zoom to that region;
   double-click the background, or choose **Reset view**, to fit all cuts again.
 * RPM tracking can be constant, ramped, or loaded from a `time_s,rpm` CSV profile.
@@ -93,6 +94,7 @@ Analysis jobs show frames done / total and ETA, and can be cancelled.
   linear axis allows lines all the way down to 0 Hz (and **Add line here** follows the clicked frequency).
 * The plot fills its child window and clips curves to the axes. Left-drag the curve area to zoom to that region;
   double-click the background, or choose **Reset view**, to fit all cuts again.
+* Hover the curve area for a crosshair read-out of the x-axis value and dB.
 * Degenerate lines show a dismissible warning rather than a blank plot.
 * CSV export and legend visibility match Order Cuts.
 
@@ -104,7 +106,8 @@ Analysis jobs show frames done / total and ETA, and can be cancelled.
 * Plots are top-level displays; they are not Launcher tiles. The header **Shared x / x/y pairs** control reinterprets
   the same file without reopening it.
 * Interactions match Order Cuts and Line Cuts: the plot fills its window and clips lines to the axes, the legend
-  toggles line visibility, drag zooms to a region, and double-click or **Reset view** fits the data again.
+  toggles line visibility, drag zooms to a region, double-click or **Reset view** fits the data again, and hovering
+  shows a labeled crosshair read-out.
 * **Grid lines** and **Export image** are in the header and the plot context menu; image export saves `plot.png`.
   Skipped rows and ignored columns appear as a dismissible warning.
 * Unreadable tables (for example a non-numeric x column) show the error with **Try again**.
@@ -122,9 +125,10 @@ Analysis jobs show frames done / total and ETA, and can be cancelled.
   desktop app writes them to `<config>/recordings/`, and the static browser build keeps them in its worker file
   store. No audio is sent anywhere except the configured local backend.
 * Denied or unavailable microphones show an inline error with the reason; closing the tab during a take discards it.
-* Desktop microphone capture is enabled for the app's WebView: Linux WebKitGTK enables media streams and allows
-  audio-only permission requests, macOS builds carry an `NSMicrophoneUsageDescription`, and Windows WebView2 uses its
-  normal permission prompt. The OS may still ask for microphone permission the first time.
+* Desktop microphone capture goes through Tauri's cross-platform permission handler: Linux WebKitGTK additionally
+  enables media streams, macOS builds carry an `NSMicrophoneUsageDescription`, and the Windows WebView uses the HTTPS
+  custom protocol so it is a secure context. The OS may still require microphone access to be allowed for desktop
+  apps.
 
 ## Inspector
 

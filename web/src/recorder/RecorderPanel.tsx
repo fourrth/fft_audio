@@ -142,12 +142,19 @@ export function RecorderPanel({
       setPhase("error");
       return;
     }
+    if (typeof window !== "undefined" && window.isSecureContext === false) {
+      setError(
+        "Microphone recording needs a secure context. Open this app through 127.0.0.1 or HTTPS.",
+      );
+      setPhase("error");
+      return;
+    }
     if (
       typeof AudioContext === "undefined" ||
       typeof navigator === "undefined" ||
       !navigator.mediaDevices?.getUserMedia
     ) {
-      setError("Audio recording is not supported in this build.");
+      setError("This WebView does not support microphone recording.");
       setPhase("error");
       return;
     }

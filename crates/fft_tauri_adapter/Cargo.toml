@@ -33,6 +33,9 @@ fft_script = { path = "../fft_script" }
 # root-minted scripting lease. The default build stays Python-free.
 fft_python_adapter = { path = "../fft_python_adapter", optional = true, default-features = false }
 
+[build-dependencies]
+embed-resource = "3"
+
 [dev-dependencies]
 fft_test = { path = "../fft_test" }
 tempfile = "3"
