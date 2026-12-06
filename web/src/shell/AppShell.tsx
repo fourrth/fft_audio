@@ -2256,6 +2256,7 @@ export function AppShell({ transport }: AppShellProps) {
                 getTabContextMenuItems={() => []}
                 onReady={onReady}
                 theme={dockTheme}
+                dndStrategy="pointer"
               />
             </TabActionsContext.Provider>
           </DisplayActionsContext.Provider>
